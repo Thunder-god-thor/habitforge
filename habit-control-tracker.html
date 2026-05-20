@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HabitForge — Control Your Bad Habits</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:#0a0a0f; --bg2:#12121a; --bg3:#1a1a26; --card:#16161f;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12);
+  --accent:#7c6dff; --accent2:#b8afff;
+  --success:#22d97a; --danger:#ff4f6d; --warn:#ffb347;
+  --text:#f0eeff; --text2:#9590b8; --text3:#5a5677;
+  --mono:'DM Mono',monospace; --sans:'DM Sans',sans-serif; --display:'Syne',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
+
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;background:rgba(10,10,15,0.95);backdrop-filter:blur(12px);}
+.logo{font-family:var(--display);font-size:1.3rem;font-weight:800;letter-spacing:-0.02em;}
+.logo span{color:var(--accent);}
+.nav-tabs{display:flex;gap:4px;background:var(--bg2);border-radius:10px;padding:4px;border:1px solid var(--border);}
+.nav-tab{font-family:var(--sans);font-size:0.82rem;font-weight:500;padding:6px 18px;border-radius:7px;border:none;background:transparent;color:var(--text2);cursor:pointer;transition:all 0.2s;}
+.nav-tab.active{background:var(--accent);color:#fff;}
+.nav-tab:hover:not(.active){background:var(--bg3);color:var(--text);}
+
+.view{display:none;padding:2rem;max-width:1100px;margin:0 auto;}
+.view.active{display:block;}
+
+.page-title{font-family:var(--display);font-size:2rem;font-weight:800;letter-spacing:-0.03em;margin-bottom:0.3rem;}
+.page-sub{color:var(--text2);font-size:0.9rem;margin-bottom:2rem;}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:2rem;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.2rem 1.4rem;}
+.stat-label{font-size:0.72rem;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;}
+.stat-value{font-family:var(--display);font-size:1.9rem;font-weight:700;color:var(--text);}
+.stat-unit{font-size:0.8rem;color:var(--text2);}
+.stat-card.green .stat-value{color:var(--success);}
+.stat-card.red .stat-value{color:var(--danger);}
+.stat-card.purple .stat-value{color:var(--accent2);}
+.stat-card.gold .stat-value{color:#ffd700;}
+
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;}
+.section-title{font-family:var(--display);font-size:1rem;font-weight:700;letter-spacing:-0.01em;}
+.btn{font-family:var(--sans);font-size:0.82rem;font-weight:500;padding:8px 18px;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);cursor:pointer;transition:all 0.2s;}
+.btn:hover{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn-primary:hover{background:#6a5ce8;}
+.btn-danger{background:transparent;border-color:var(--danger);color:var(--danger);}
+.btn-danger:hover{background:var(--danger);color:#fff;}
+.btn-success{background:transparent;border-color:var(--success);color:var(--success);}
+.btn-success:hover{background:var(--success);color:#000;}
+.btn-warn{background:transparent;border-color:var(--warn);color:var(--warn);}
+.btn-warn:hover{background:var(--warn);color:#000;}
+.btn-sm{padding:5px 12px;font-size:0.78rem;}
+
+/* QUOTE CARD */
+.quote-card{background:linear-gradient(135deg,rgba(124,109,255,0.12),rgba(184,175,255,0.06));border:1px solid rgba(124,109,255,0.25);border-radius:16px;padding:1.4rem 1.8rem;margin-bottom:2rem;position:relative;overflow:hidden;cursor:pointer;}
+.quote-card::before{content:'';position:absolute;top:-30px;right:-20px;width:100px;height:100px;background:rgba(124,109,255,0.08);border-radius:50%;}
+.quote-mark{font-size:3rem;line-height:1;color:rgba(124,109,255,0.3);font-family:Georgia,serif;margin-bottom:0.3rem;}
+.quote-text{font-family:var(--display);font-size:1.05rem;font-weight:600;color:var(--text);line-height:1.5;margin-bottom:0.6rem;}
+.quote-author{font-size:0.78rem;color:var(--accent2);font-family:var(--mono);}
+.quote-tap{font-size:0.72rem;color:var(--text3);font-family:var(--mono);margin-top:0.5rem;}
+
+/* HABIT LIST */
+.habit-list{display:flex;flex-direction:column;gap:10px;}
+.habit-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.2rem 1.4rem;display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;transition:border-color 0.2s;}
+.habit-card:hover{border-color:var(--border2);}
+.habit-card.broken{border-color:rgba(255,79,109,0.3);background:rgba(255,79,109,0.04);}
+.habit-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+.habit-icon{font-size:1.4rem;}
+.habit-name{font-family:var(--display);font-size:1rem;font-weight:700;}
+.streak-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(34,217,122,0.12);border:1px solid rgba(34,217,122,0.25);color:var(--success);border-radius:6px;padding:3px 10px;font-size:0.75rem;font-family:var(--mono);font-weight:500;}
+.streak-badge.zero{background:rgba(255,79,109,0.1);border-color:rgba(255,79,109,0.2);color:var(--danger);}
+.habit-meta{font-size:0.78rem;color:var(--text2);font-family:var(--mono);}
+.progress-bar{height:5px;background:var(--bg3);border-radius:999px;overflow:hidden;margin-top:8px;}
+.progress-fill{height:100%;border-radius:999px;transition:width 0.5s ease;}
+.habit-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start;}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:18px;padding:2rem;width:90%;max-width:460px;}
+.modal-title{font-family:var(--display);font-size:1.2rem;font-weight:700;margin-bottom:1.5rem;}
+.form-group{margin-bottom:1rem;}
+label{display:block;font-size:0.78rem;color:var(--text2);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;}
+input,select{width:100%;padding:10px 14px;background:var(--bg3);border:1px solid var(--border2);border-radius:9px;color:var(--text);font-family:var(--sans);font-size:0.9rem;outline:none;transition:border-color 0.2s;}
+input:focus,select:focus{border-color:var(--accent);}
+select option{background:var(--bg2);}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.5rem;}
+
+/* CHART / PROGRESS */
+.chart-wrapper{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.5rem;}
+.chart-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;}
+.chart-price{font-family:var(--display);font-size:2rem;font-weight:800;}
+.chart-change{font-size:0.8rem;font-family:var(--mono);padding:3px 9px;border-radius:6px;margin-left:8px;vertical-align:middle;}
+.chart-change.up{background:rgba(34,217,122,0.15);color:var(--success);}
+.chart-change.down{background:rgba(255,79,109,0.15);color:var(--danger);}
+.chart-label-sm{font-size:0.72rem;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.08em;}
+.chart-container{position:relative;height:280px;}
+
+/* DAY TABLE */
+.day-table-wrap{overflow-x:auto;}
+table.day-table{width:100%;border-collapse:collapse;font-size:0.8rem;font-family:var(--mono);}
+table.day-table th{color:var(--text3);font-weight:500;text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:0.06em;font-size:0.7rem;}
+table.day-table td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--text2);}
+table.day-table tr:hover td{background:rgba(255,255,255,0.02);}
+.td-day{color:var(--text);font-weight:500;}
+.td-up{color:var(--success);}
+.td-down{color:var(--danger);}
+.td-neutral{color:var(--text3);}
+.day-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+
+/* ===== RANKING — BGMI STYLE ===== */
+.tier-section{margin-bottom:2rem;}
+.tier-header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:10px;margin-bottom:10px;}
+.tier-badge{font-family:var(--display);font-size:0.75rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;padding:4px 12px;border-radius:6px;}
+
+/* Tier colors */
+.tier-conqueror .tier-header{background:rgba(255,215,0,0.07);border:1px solid rgba(255,215,0,0.2);}
+.tier-conqueror .tier-badge{background:linear-gradient(135deg,#ffd700,#ff8c00);color:#000;}
+.tier-conqueror .tier-label{color:#ffd700;font-family:var(--display);font-weight:700;font-size:0.95rem;}
+
+.tier-ace .tier-header{background:rgba(200,100,255,0.07);border:1px solid rgba(200,100,255,0.2);}
+.tier-ace .tier-badge{background:linear-gradient(135deg,#c864ff,#7c6dff);color:#fff;}
+.tier-ace .tier-label{color:#c864ff;font-family:var(--display);font-weight:700;font-size:0.95rem;}
+
+.tier-diamond .tier-header{background:rgba(0,200,255,0.07);border:1px solid rgba(0,200,255,0.2);}
+.tier-diamond .tier-badge{background:linear-gradient(135deg,#00c8ff,#0060ff);color:#fff;}
+.tier-diamond .tier-label{color:#00c8ff;font-family:var(--display);font-weight:700;font-size:0.95rem;}
+
+.tier-platinum .tier-header{background:rgba(100,200,180,0.07);border:1px solid rgba(100,200,180,0.2);}
+.tier-platinum .tier-badge{background:linear-gradient(135deg,#64c8b4,#3a8a78);color:#fff;}
+.tier-platinum .tier-label{color:#64c8b4;font-family:var(--display);font-weight:700;font-size:0.95rem;}
+
+.tier-gold .tier-header{background:rgba(255,183,71,0.07);border:1px solid rgba(255,183,71,0.2);}
+.tier-gold .tier-badge{background:linear-gradient(135deg,#ffb347,#e07b00);color:#000;}
+.tier-gold .tier-label{color:#ffb347;font-family:var(--display);font-weight:700;font-size:0.95rem;}
+
+.tier-silver .tier-header{background:rgba(180,180,200,0.07);border:1px solid rgba(180,180,200,0.2);}
+.tier-silver .tier-badge{background:linear-gradient(135deg,#c0c0c8,#8a8a96);color:#000;}
+.tier-silver .tier-label{color:#c0c0c8;font-family:var(--display);font-weight:700;font-size:0.95rem;}
+
+.tier-bronze .tier-header{background:rgba(205,127,50,0.07);border:1px solid rgba(205,127,50,0.2);}
+.tier-bronze .tier-badge{background:linear-gradient(135deg,#cd7f32,#8a5018);color:#fff;}
+.tier-bronze .tier-label{color:#cd7f32;font-family:var(--display);font-weight:700;font-size:0.95rem;}
+
+.rank-player{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.4rem;margin-bottom:8px;transition:all 0.2s;position:relative;overflow:hidden;}
+.rank-player:hover{border-color:var(--border2);}
+.rank-player.completed{border-color:rgba(255,215,0,0.3);background:rgba(255,215,0,0.03);}
+.rank-pos{font-family:var(--display);font-size:1.3rem;font-weight:800;min-width:32px;color:var(--text3);}
+.rank-avatar{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;}
+.rank-info{flex:1;min-width:0;}
+.rank-name{font-family:var(--display);font-weight:700;font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rank-sub{font-size:0.72rem;color:var(--text3);font-family:var(--mono);margin-top:2px;}
+.rank-right{text-align:right;flex-shrink:0;}
+.rank-pts{font-family:var(--display);font-size:1.3rem;font-weight:800;color:var(--accent2);}
+.rank-pts-lbl{font-size:0.68rem;color:var(--text3);font-family:var(--mono);}
+.rank-bar-wrap{height:3px;background:var(--bg3);border-radius:999px;overflow:hidden;margin-top:6px;}
+.rank-bar-fill{height:100%;border-radius:999px;}
+.completed-stamp{position:absolute;right:100px;top:50%;transform:translateY(-50%);font-size:0.65rem;font-family:var(--mono);font-weight:700;letter-spacing:0.1em;color:#ffd700;border:1px solid rgba(255,215,0,0.4);padding:2px 8px;border-radius:4px;text-transform:uppercase;opacity:0.8;}
+.pts-delta{font-size:0.68rem;font-family:var(--mono);padding:2px 6px;border-radius:4px;margin-left:6px;}
+.pts-delta.up{background:rgba(34,217,122,0.1);color:var(--success);}
+.pts-delta.down{background:rgba(255,79,109,0.1);color:var(--danger);}
+.tier-pts-label{font-size:0.72rem;color:var(--text3);font-family:var(--mono);margin-left:auto;}
+
+/* LOG */
+.log-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;}
+.log-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg3);border-radius:8px;font-size:0.8rem;font-family:var(--mono);}
+.log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.log-dot.success{background:var(--success);}
+.log-dot.fail{background:var(--danger);}
+.log-time{color:var(--text3);min-width:80px;}
+.log-msg{flex:1;color:var(--text2);}
+.log-pts{font-weight:500;}
+.log-pts.pos{color:var(--success);}
+.log-pts.neg{color:var(--danger);}
+
+.empty{text-align:center;padding:4rem 1rem;color:var(--text3);}
+.empty-icon{font-size:3rem;margin-bottom:1rem;}
+.empty-text{font-family:var(--display);font-size:1.1rem;font-weight:600;color:var(--text2);margin-bottom:0.5rem;}
+.empty-sub{font-size:0.85rem;}
+
+@keyframes flashIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.flash-msg{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:var(--success);color:#000;font-family:var(--display);font-weight:700;font-size:0.9rem;padding:12px 24px;border-radius:50px;z-index:999;animation:flashIn 0.3s ease;}
+.flash-msg.danger{background:var(--danger);color:#fff;}
+
+@media(max-width:600px){
+  nav{padding:0.8rem 1rem;}
+  .view{padding:1rem;}
+  .habit-card{grid-template-columns:1fr;}
+  .habit-actions{justify-content:flex-start;}
+  .stat-value{font-size:1.5rem;}
+  .nav-tab{padding:6px 10px;font-size:0.75rem;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Habit<span>Forge</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchView('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="switchView('progress')">Portfolio</button>
+    <button class="nav-tab" onclick="switchView('ranking')">Ranking</button>
+  </div>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="view-dashboard" class="view active">
+  <h1 class="page-title">Control Panel</h1>
+  <p class="page-sub">Track. Resist. Improve. Every day without breaking counts.</p>
+
+  <!-- QUOTE CARD -->
+  <div class="quote-card" onclick="nextQuote()" title="Tap for next quote">
+    <div class="quote-mark">"</div>
+    <div class="quote-text" id="quote-text">Loading...</div>
+    <div class="quote-author" id="quote-author">— </div>
+    <div class="quote-tap">tap for next quote</div>
+  </div>
+
+  <div class="stats-grid" id="stats-grid"></div>
+
+  <div class="section-header">
+    <span class="section-title">My Bad Habits</span>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Add Habit</button>
+  </div>
+  <div class="habit-list" id="habit-list"></div>
+
+  <div style="margin-top:2rem;">
+    <div class="section-header">
+      <span class="section-title">Discipline Log</span>
+      <button class="btn btn-sm" onclick="clearLog()">Clear</button>
+    </div>
+    <div class="log-list" id="log-list"></div>
+  </div>
+</div>
+
+<!-- PROGRESS / PORTFOLIO -->
+<div id="view-progress" class="view">
+  <h1 class="page-title">Discipline Portfolio</h1>
+  <p class="page-sub">Your habit control — like a trading chart. Green days = gains. Red days = loss.</p>
+
+  <div style="margin-bottom:1rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <label style="text-transform:none;letter-spacing:0;font-size:0.85rem;color:var(--text2);margin:0;">Habit:</label>
+    <select id="chart-select" style="width:auto;padding:7px 12px;" onchange="renderProgressCharts()"></select>
+  </div>
+
+  <!-- Main trading chart -->
+  <div class="chart-wrapper">
+    <div class="chart-header">
+      <div>
+        <div class="chart-label-sm">cumulative discipline score</div>
+        <div style="display:flex;align-items:baseline;gap:4px;margin-top:4px;">
+          <span class="chart-price" id="port-price">0</span>
+          <span style="font-size:0.75rem;color:var(--text3);font-family:var(--mono);">pts</span>
+          <span class="chart-change" id="port-change">+0</span>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div class="chart-label-sm">30-day high</div>
+        <div style="font-family:var(--display);font-weight:700;font-size:1rem;color:var(--success);" id="port-high">0</div>
+        <div class="chart-label-sm" style="margin-top:4px;">30-day low</div>
+        <div style="font-family:var(--display);font-weight:700;font-size:1rem;color:var(--danger);" id="port-low">0</div>
+      </div>
+    </div>
+    <div class="chart-container">
+      <canvas id="portfolioChart" role="img" aria-label="Cumulative discipline points like a trading portfolio chart">Portfolio chart</canvas>
+    </div>
+  </div>
+
+  <!-- Streak chart -->
+  <div class="chart-wrapper">
+    <div class="chart-label-sm" style="margin-bottom:1rem;">streak trajectory (days clean)</div>
+    <div class="chart-container" style="height:180px;">
+      <canvas id="streakChart" role="img" aria-label="Streak days chart">Streak chart</canvas>
+    </div>
+  </div>
+
+  <!-- Day-by-day table -->
+  <div class="chart-wrapper">
+    <div class="section-header" style="margin-bottom:1rem;">
+      <span class="section-title">Day-by-Day Record</span>
+      <span style="font-size:0.75rem;color:var(--text3);font-family:var(--mono);">last 30 days</span>
+    </div>
+    <div class="day-table-wrap">
+      <table class="day-table">
+        <thead>
+          <tr>
+            <th>Day</th><th>Date</th><th>Status</th><th>Points</th><th>Streak</th><th>Cumulative</th>
+          </tr>
+        </thead>
+        <tbody id="day-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- RANKING -->
+<div id="view-ranking" class="view">
+  <h1 class="page-title">Tier Rankings</h1>
+  <p class="page-sub">BGMI-style tiers. Complete your goal to climb. Break discipline to fall back.</p>
+
+  <div class="stats-grid" style="margin-bottom:1.5rem;" id="rank-stats-grid"></div>
+
+  <!-- Tier legend -->
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.5rem;">
+    <span style="font-size:0.72rem;color:var(--text3);font-family:var(--mono);margin-right:4px;align-self:center;">TIERS:</span>
+    <span style="font-size:0.7rem;font-family:var(--mono);padding:3px 10px;border-radius:5px;background:rgba(255,215,0,0.12);color:#ffd700;">⚡ CONQUEROR 500+</span>
+    <span style="font-size:0.7rem;font-family:var(--mono);padding:3px 10px;border-radius:5px;background:rgba(200,100,255,0.12);color:#c864ff;">💎 ACE 300+</span>
+    <span style="font-size:0.7rem;font-family:var(--mono);padding:3px 10px;border-radius:5px;background:rgba(0,200,255,0.12);color:#00c8ff;">💠 DIAMOND 200+</span>
+    <span style="font-size:0.7rem;font-family:var(--mono);padding:3px 10px;border-radius:5px;background:rgba(100,200,180,0.12);color:#64c8b4;">🔷 PLATINUM 120+</span>
+    <span style="font-size:0.7rem;font-family:var(--mono);padding:3px 10px;border-radius:5px;background:rgba(255,183,71,0.12);color:#ffb347;">🥇 GOLD 60+</span>
+    <span style="font-size:0.7rem;font-family:var(--mono);padding:3px 10px;border-radius:5px;background:rgba(180,180,200,0.12);color:#c0c0c8;">🥈 SILVER 20+</span>
+    <span style="font-size:0.7rem;font-family:var(--mono);padding:3px 10px;border-radius:5px;background:rgba(205,127,50,0.12);color:#cd7f32;">🥉 BRONZE 0+</span>
+  </div>
+
+  <div id="rank-list"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Track a Bad Habit</div>
+    <div class="form-group"><label>Habit name</label><input type="text" id="hab-name" placeholder="e.g. Smoking, Social media…"></div>
+    <div class="form-group"><label>Emoji icon</label><input type="text" id="hab-icon" placeholder="🚬" maxlength="2"></div>
+    <div class="form-group"><label>Goal (days to resist)</label><input type="number" id="hab-goal" placeholder="30" min="1" max="365"></div>
+    <div class="form-group"><label>Points per clean day</label><input type="number" id="hab-pts" placeholder="10" min="1" max="100"></div>
+    <div class="form-group"><label>Penalty per slip</label><input type="number" id="hab-penalty" placeholder="25" min="1" max="200"></div>
+    <input type="hidden" id="hab-edit-id" value="">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveHabit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────
+let habits = JSON.parse(localStorage.getItem('hf_habits')||'[]');
+let log = JSON.parse(localStorage.getItem('hf_log')||'[]');
+let pointsHistory = JSON.parse(localStorage.getItem('hf_history')||'{}');
+let quoteIdx = Math.floor(Math.random()*50);
+let portChartObj=null, streakChartObj=null;
+
+const QUOTES = [
+  {t:"Discipline is choosing between what you want now and what you want most.",a:"Abraham Lincoln"},
+  {t:"You will never always be motivated. You have to learn to be disciplined.",a:"Unknown"},
+  {t:"We are what we repeatedly do. Excellence, then, is not an act, but a habit.",a:"Aristotle"},
+  {t:"The secret of your future is hidden in your daily routine.",a:"Mike Murdock"},
+  {t:"Small daily improvements over time lead to stunning results.",a:"Robin Sharma"},
+  {t:"Don't wish it were easier. Wish you were better.",a:"Jim Rohn"},
+  {t:"Success is the sum of small efforts, repeated day in and day out.",a:"Robert Collier"},
+  {t:"Do something today that your future self will thank you for.",a:"Sean Patrick Flanery"},
+  {t:"The pain of discipline is far less than the pain of regret.",a:"Unknown"},
+  {t:"Your habits will determine your future.",a:"Jack Canfield"},
+  {t:"One day at a time. One streak at a time.",a:"HabitForge"},
+  {t:"It's not about perfect. It's about effort. And when you bring that effort every single day, transformation happens.",a:"Jillian Michaels"},
+  {t:"A year from now you may wish you had started today.",a:"Karen Lamb"},
+  {t:"The best time to plant a tree was 20 years ago. The second best time is now.",a:"Chinese Proverb"},
+  {t:"Every day you don't give in, you get stronger.",a:"HabitForge"},
+  {t:"Self-discipline is the magic power that makes you virtually unstoppable.",a:"Dan Kennedy"},
+  {t:"Motivation gets you going, discipline keeps you growing.",a:"John C. Maxwell"},
+  {t:"First forget inspiration. Habit is more dependable.",a:"Octavia Butler"},
+  {t:"Make each day your masterpiece.",a:"John Wooden"},
+  {t:"The chains of habit are too light to be felt until they are too heavy to be broken.",a:"Warren Buffett"},
+  {t:"Your future is created by what you do today, not tomorrow.",a:"Robert T. Kiyosaki"},
+  {t:"Fall seven times, stand up eight.",a:"Japanese Proverb"},
+  {t:"It always seems impossible until it's done.",a:"Nelson Mandela"},
+  {t:"You have power over your mind — not outside events. Realize this, and you will find strength.",a:"Marcus Aurelius"},
+  {t:"Act as if what you do makes a difference. It does.",a:"William James"},
+  {t:"Strength does not come from physical capacity. It comes from indomitable will.",a:"Mahatma Gandhi"},
+  {t:"The only way out is through.",a:"Robert Frost"},
+  {t:"If you can't fly, run. If you can't run, walk. If you can't walk, crawl. But by all means keep moving.",a:"MLK Jr."},
+  {t:"Yesterday you said tomorrow. Just do it.",a:"Unknown"},
+  {t:"Good habits are worth being fanatical about.",a:"John Irving"},
+];
+
+// ── TIERS ─────────────────────────────────────────────
+const TIERS = [
+  {key:'conqueror', label:'Conqueror', emoji:'⚡', min:500, bar:'linear-gradient(90deg,#ffd700,#ff8c00)'},
+  {key:'ace',       label:'Ace',       emoji:'💎', min:300, bar:'linear-gradient(90deg,#c864ff,#7c6dff)'},
+  {key:'diamond',   label:'Diamond',   emoji:'💠', min:200, bar:'linear-gradient(90deg,#00c8ff,#0060ff)'},
+  {key:'platinum',  label:'Platinum',  emoji:'🔷', min:120, bar:'linear-gradient(90deg,#64c8b4,#3a8a78)'},
+  {key:'gold',      label:'Gold',      emoji:'🥇', min:60,  bar:'linear-gradient(90deg,#ffb347,#e07b00)'},
+  {key:'silver',    label:'Silver',    emoji:'🥈', min:20,  bar:'linear-gradient(90deg,#c0c0c8,#8a8a96)'},
+  {key:'bronze',    label:'Bronze',    emoji:'🥉', min:0,   bar:'linear-gradient(90deg,#cd7f32,#8a5018)'},
+];
+
+function getTier(pts) {
+  return TIERS.find(t=>pts>=t.min) || TIERS[TIERS.length-1];
+}
+function getNextTier(pts) {
+  const idx = TIERS.findIndex(t=>pts>=t.min);
+  return idx>0 ? TIERS[idx-1] : null;
+}
+
+// ── HELPERS ───────────────────────────────────────────
+function save(){
+  localStorage.setItem('hf_habits',JSON.stringify(habits));
+  localStorage.setItem('hf_log',JSON.stringify(log));
+  localStorage.setItem('hf_history',JSON.stringify(pointsHistory));
+}
+function today(){ return new Date().toISOString().split('T')[0]; }
+function timeSince(dateStr){
+  const ms=Date.now()-new Date(dateStr).getTime();
+  const d=Math.floor(ms/86400000),h=Math.floor((ms%86400000)/3600000);
+  if(d>0)return d+'d ago'; if(h>0)return h+'h ago'; return 'just now';
+}
+function last30Days(){
+  const days=[];
+  for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.toISOString().split('T')[0]);}
+  return days;
+}
+function fmtDate(iso){
+  const d=new Date(iso+'T00:00:00');
+  return d.toLocaleDateString('en-IN',{month:'short',day:'numeric'});
+}
+
+// ── VIEWS ─────────────────────────────────────────────
+function switchView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-tab')[['dashboard','progress','ranking'].indexOf(v)].classList.add('active');
+  if(v==='progress') renderProgressCharts();
+  if(v==='ranking') renderRanking();
+}
+
+// ── QUOTES ────────────────────────────────────────────
+function showQuote(){
+  const q=QUOTES[quoteIdx%QUOTES.length];
+  document.getElementById('quote-text').textContent=q.t;
+  document.getElementById('quote-author').textContent='— '+q.a;
+}
+function nextQuote(){ quoteIdx++; showQuote(); }
+
+// ── MODAL ─────────────────────────────────────────────
+function openAddModal(id=''){
+  document.getElementById('add-modal').classList.add('show');
+  if(id){
+    const h=habits.find(x=>x.id===id);
+    document.getElementById('modal-title').textContent='Edit Habit';
+    document.getElementById('hab-name').value=h.name;
+    document.getElementById('hab-icon').value=h.icon;
+    document.getElementById('hab-goal').value=h.goal;
+    document.getElementById('hab-pts').value=h.ptsPerDay;
+    document.getElementById('hab-penalty').value=h.penalty;
+    document.getElementById('hab-edit-id').value=id;
+  } else {
+    document.getElementById('modal-title').textContent='Track a Bad Habit';
+    ['hab-name','hab-icon','hab-goal','hab-pts','hab-penalty','hab-edit-id'].forEach(id=>document.getElementById(id).value='');
+  }
+}
+function closeModal(){ document.getElementById('add-modal').classList.remove('show'); }
+
+function saveHabit(){
+  const name=document.getElementById('hab-name').value.trim();
+  if(!name){alert('Please enter a habit name.');return;}
+  const icon=document.getElementById('hab-icon').value.trim()||'⚡';
+  const goal=parseInt(document.getElementById('hab-goal').value)||30;
+  const pts=parseInt(document.getElementById('hab-pts').value)||10;
+  const penalty=parseInt(document.getElementById('hab-penalty').value)||25;
+  const editId=document.getElementById('hab-edit-id').value;
+  if(editId){
+    const h=habits.find(x=>x.id===editId);
+    Object.assign(h,{name,icon,goal,ptsPerDay:pts,penalty});
+  } else {
+    habits.push({id:Date.now().toString(),name,icon,goal,ptsPerDay:pts,penalty,streak:0,totalPoints:0,startDate:today(),lastCheckin:null,broken:false,completedAt:null});
+  }
+  save(); closeModal(); renderDashboard();
+}
+
+function deleteHabit(id){
+  if(!confirm('Remove this habit?'))return;
+  habits=habits.filter(x=>x.id!==id);
+  delete pointsHistory[id];
+  save(); renderDashboard();
+}
+
+// ── CHECKIN / BREAK ───────────────────────────────────
+function checkin(id){
+  const h=habits.find(x=>x.id===id);
+  const t=today();
+  if(h.lastCheckin===t){showFlash('Already checked in today!','danger');return;}
+  h.streak++;
+  h.totalPoints+=h.ptsPerDay;
+  h.lastCheckin=t;
+  h.broken=false;
+  // check goal completion
+  if(h.streak>=h.goal && !h.completedAt){
+    h.completedAt=t;
+    // bonus points for completion
+    const bonus=Math.round(h.goal*h.ptsPerDay*0.5);
+    h.totalPoints+=bonus;
+    if(!pointsHistory[id])pointsHistory[id]=[];
+    pointsHistory[id].push({date:t,pts:h.ptsPerDay+bonus,type:'checkin'});
+    addLog(h.name,'checkin','+'+( h.ptsPerDay+bonus)+' pts — GOAL COMPLETED! Bonus: +'+bonus);
+    showFlash('🎉 GOAL COMPLETE! +'+bonus+' bonus pts! Tier up!');
+  } else {
+    if(!pointsHistory[id])pointsHistory[id]=[];
+    pointsHistory[id].push({date:t,pts:h.ptsPerDay,type:'checkin'});
+    addLog(h.name,'checkin','+'+h.ptsPerDay+' pts — Day '+h.streak+' clean');
+    showFlash('✓ Day '+h.streak+'! +'+h.ptsPerDay+' points');
+  }
+  save(); renderDashboard();
+}
+
+function breakDiscipline(id){
+  const h=habits.find(x=>x.id===id);
+  if(!confirm('Mark discipline broken for "'+h.name+'"?\nThis deducts '+h.penalty+' points and resets streak.'))return;
+  const t=today();
+  h.totalPoints=Math.max(0,h.totalPoints-h.penalty);
+  h.streak=0; h.broken=true; h.lastCheckin=null; h.completedAt=null;
+  if(!pointsHistory[id])pointsHistory[id]=[];
+  pointsHistory[id].push({date:t,pts:-h.penalty,type:'broke'});
+  addLog(h.name,'broke','-'+h.penalty+' pts — streak reset');
+  showFlash('Streak broken. -'+h.penalty+' pts. Start again!','danger');
+  save(); renderDashboard();
+}
+
+function addLog(name,type,msg){ log.unshift({name,type,msg,time:new Date().toLocaleTimeString()}); if(log.length>50)log.pop(); }
+function clearLog(){ log=[]; save(); renderLog(); }
+
+function showFlash(msg,type=''){
+  const el=document.createElement('div');
+  el.className='flash-msg'+(type?' '+type:'');
+  el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+// ── DASHBOARD ─────────────────────────────────────────
+function renderDashboard(){ renderStats(); renderHabitList(); renderLog(); }
+
+function renderStats(){
+  const totalPts=habits.reduce((a,h)=>a+h.totalPoints,0);
+  const maxStreak=habits.length?Math.max(...habits.map(h=>h.streak)):0;
+  const slips=log.filter(l=>l.type==='broke').length;
+  const completed=habits.filter(h=>h.completedAt).length;
+  const tier=getTier(totalPts);
+  document.getElementById('stats-grid').innerHTML=`
+    <div class="stat-card purple"><div class="stat-label">Total Points</div><div class="stat-value">${totalPts.toLocaleString()}</div></div>
+    <div class="stat-card green"><div class="stat-label">Best Streak</div><div class="stat-value">${maxStreak}<span class="stat-unit">d</span></div></div>
+    <div class="stat-card gold"><div class="stat-label">Your Tier</div><div class="stat-value" style="font-size:1.1rem;">${tier.emoji} ${tier.label}</div></div>
+    <div class="stat-card"><div class="stat-label">Goals Done</div><div class="stat-value">${completed}</div></div>
+    <div class="stat-card red"><div class="stat-label">Total Slips</div><div class="stat-value">${slips}</div></div>
+  `;
+}
+
+function renderHabitList(){
+  const el=document.getElementById('habit-list');
+  if(!habits.length){
+    el.innerHTML=`<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">No habits tracked yet</div><div class="empty-sub">Add your first bad habit to start</div></div>`;
+    return;
+  }
+  const ct=today();
+  el.innerHTML=habits.map(h=>{
+    const pct=Math.min(100,Math.round((h.streak/h.goal)*100));
+    const barColor=h.broken?'#ff4f6d':pct>=100?'#ffd700':'#22d97a';
+    const goalLabel=h.completedAt?'🎉 Goal completed!':pct>=100?'🎉 Goal reached!':pct+'% of '+h.goal+'d goal';
+    const tier=getTier(h.totalPoints);
+    const nextTier=getNextTier(h.totalPoints);
+    const nextNote=nextTier?`Next: ${nextTier.emoji}${nextTier.label} (${nextTier.min-h.totalPoints} pts away)`:'';
+    return `
+    <div class="habit-card${h.broken?' broken':''}">
+      <div>
+        <div class="habit-top">
+          <span class="habit-icon">${h.icon}</span>
+          <span class="habit-name">${h.name}</span>
+          <span class="streak-badge${h.streak===0?' zero':''}">🔥 ${h.streak}d</span>
+          <span style="font-size:0.72rem;font-family:var(--mono);color:var(--text3);">${tier.emoji}${tier.label}</span>
+        </div>
+        <div class="habit-meta">${h.totalPoints} pts · ${timeSince(h.startDate)} · ${goalLabel}${nextNote?' · '+nextNote:''}</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${barColor};"></div></div>
+      </div>
+      <div class="habit-actions">
+        ${h.lastCheckin===ct
+          ?`<button class="btn btn-sm" disabled style="opacity:0.4;cursor:default;">✓ Done today</button>`
+          :`<button class="btn btn-sm btn-success" onclick="checkin('${h.id}')">✓ Clean today</button>`}
+        <button class="btn btn-sm btn-warn" onclick="breakDiscipline('${h.id}')">✗ Broke it</button>
+        <button class="btn btn-sm" onclick="openAddModal('${h.id}')">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteHabit('${h.id}')">Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderLog(){
+  const el=document.getElementById('log-list');
+  if(!log.length){el.innerHTML=`<div class="log-item"><span class="log-dot success"></span><span class="log-time">—</span><span class="log-msg">No activity yet.</span></div>`;return;}
+  el.innerHTML=log.map(l=>`
+    <div class="log-item">
+      <span class="log-dot ${l.type==='checkin'?'success':'fail'}"></span>
+      <span class="log-time">${l.time}</span>
+      <span class="log-msg">${l.name}</span>
+      <span class="log-pts ${l.type==='checkin'?'pos':'neg'}">${l.msg}</span>
+    </div>`).join('');
+}
+
+// ── PORTFOLIO / PROGRESS CHARTS ───────────────────────
+function renderProgressCharts(){
+  const sel=document.getElementById('chart-select');
+  sel.innerHTML=habits.length
+    ?`<option value="__all">All habits combined</option>`+habits.map(h=>`<option value="${h.id}">${h.icon} ${h.name}</option>`).join('')
+    :`<option>No habits yet</option>`;
+
+  const selId=sel.value;
+  const days=last30Days();
+
+  // Build daily pts per day
+  let dailyPts=new Array(30).fill(0);
+  let dailyStreak=new Array(30).fill(null);
+
+  if(selId==='__all'){
+    habits.forEach(h=>{
+      (pointsHistory[h.id]||[]).forEach(e=>{
+        const idx=days.indexOf(e.date);
+        if(idx>=0) dailyPts[idx]+=e.pts;
+      });
+    });
+  } else {
+    const h=habits.find(x=>x.id===selId);
+    if(h){
+      (pointsHistory[h.id]||[]).forEach(e=>{
+        const idx=days.indexOf(e.date);
+        if(idx>=0) dailyPts[idx]+=e.pts;
+      });
+      let streak=0;
+      days.forEach((d,i)=>{
+        const entry=(pointsHistory[h.id]||[]).find(e=>e.date===d);
+        if(entry){ if(entry.type==='checkin')streak++; else if(entry.type==='broke')streak=0; }
+        dailyStreak[i]=streak;
+      });
+    }
+  }
+
+  // Cumulative (portfolio style)
+  let cumPts=[];let running=0;
+  dailyPts.forEach(p=>{running+=p;cumPts.push(running);});
+
+  const finalVal=cumPts[cumPts.length-1]||0;
+  const prevVal=cumPts[cumPts.length-2]||0;
+  const change=finalVal-prevVal;
+  const high=Math.max(...cumPts,0);
+  const low=Math.min(...cumPts.filter(v=>v>0),0);
+  document.getElementById('port-price').textContent=finalVal.toLocaleString();
+  const chEl=document.getElementById('port-change');
+  chEl.textContent=(change>=0?'+':'')+change+' today';
+  chEl.className='chart-change '+(change>=0?'up':'down');
+  document.getElementById('port-high').textContent=high.toLocaleString();
+  document.getElementById('port-low').textContent=(low||0).toLocaleString();
+
+  // Color segments: green if going up, red if going down
+  const segColors=cumPts.map((v,i)=>{
+    if(i===0)return '#22d97a';
+    return v>=cumPts[i-1]?'#22d97a':'#ff4f6d';
+  });
+
+  const shortDays=days.map(d=>fmtDate(d));
+
+  // Portfolio chart (trading style)
+  if(portChartObj)portChartObj.destroy();
+  const ctx1=document.getElementById('portfolioChart').getContext('2d');
+  const grad=ctx1.createLinearGradient(0,0,0,280);
+  grad.addColorStop(0,'rgba(34,217,122,0.25)');
+  grad.addColorStop(1,'rgba(34,217,122,0)');
+  portChartObj=new Chart(ctx1,{
+    type:'line',
+    data:{
+      labels:shortDays,
+      datasets:[{
+        label:'Portfolio',
+        data:cumPts,
+        borderColor:'#22d97a',
+        backgroundColor:grad,
+        borderWidth:2.5,
+        pointRadius:cumPts.map((_,i)=>i===cumPts.length-1?5:2),
+        pointBackgroundColor:segColors,
+        pointBorderColor:segColors,
+        fill:true,
+        tension:0.35,
+        segment:{
+          borderColor:ctx=>cumPts[ctx.p1DataIndex]>=(cumPts[ctx.p0DataIndex]||0)?'#22d97a':'#ff4f6d'
+        }
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{intersect:false,mode:'index'},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(22,22,31,0.95)',
+          borderColor:'rgba(255,255,255,0.1)',
+          borderWidth:1,
+          callbacks:{
+            title:ctx=>shortDays[ctx[0].dataIndex],
+            label:ctx=>'Portfolio: '+ctx.raw.toLocaleString()+' pts',
+            afterLabel:ctx=>{
+              const d=dailyPts[ctx.dataIndex];
+              return 'Day change: '+(d>=0?'+':'')+d+' pts';
+            }
+          }
+        }
+      },
+      scales:{
+        x:{ticks:{color:'#5a5677',font:{size:10},maxTicksLimit:8,maxRotation:30},grid:{color:'rgba(255,255,255,0.03)'},border:{color:'rgba(255,255,255,0.05)'}},
+        y:{ticks:{color:'#5a5677',font:{size:10},callback:v=>v.toLocaleString()},grid:{color:'rgba(255,255,255,0.04)'},border:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+
+  // Streak chart
+  if(streakChartObj)streakChartObj.destroy();
+  const ctx2=document.getElementById('streakChart').getContext('2d');
+  const g2=ctx2.createLinearGradient(0,0,0,180);
+  g2.addColorStop(0,'rgba(124,109,255,0.3)');
+  g2.addColorStop(1,'rgba(124,109,255,0)');
+  streakChartObj=new Chart(ctx2,{
+    type:'line',
+    data:{
+      labels:shortDays,
+      datasets:[{
+        label:'Streak',
+        data:dailyStreak,
+        borderColor:'#7c6dff',
+        backgroundColor:g2,
+        borderWidth:2,
+        pointRadius:2,
+        fill:true,
+        tension:0.3,
+        spanGaps:true
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.raw+' days clean'}}},
+      scales:{
+        x:{ticks:{color:'#5a5677',font:{size:10},maxTicksLimit:8,maxRotation:30},grid:{color:'rgba(255,255,255,0.03)'},border:{color:'rgba(255,255,255,0.05)'}},
+        y:{ticks:{color:'#5a5677',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},min:0,border:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+
+  // Day table
+  renderDayTable(days,dailyPts,dailyStreak,cumPts);
+}
+
+function renderDayTable(days,dailyPts,dailyStreak,cumPts){
+  const tbody=document.getElementById('day-table-body');
+  // Show most recent first
+  const rows=[...days].reverse().map((d,ri)=>{
+    const i=days.length-1-ri;
+    const pts=dailyPts[i];
+    const streak=dailyStreak[i];
+    const cum=cumPts[i];
+    const status=pts>0?'clean':pts<0?'broke':'—';
+    const statusColor=pts>0?'var(--success)':pts<0?'var(--danger)':'var(--text3)';
+    const dotColor=pts>0?'var(--success)':pts<0?'var(--danger)':'var(--border2)';
+    return `<tr>
+      <td class="td-day">${i+1}</td>
+      <td style="color:var(--text2);">${fmtDate(d)}</td>
+      <td><span class="day-dot" style="background:${dotColor};"></span><span style="color:${statusColor};font-size:0.75rem;">${status}</span></td>
+      <td class="${pts>0?'td-up':pts<0?'td-down':'td-neutral'}">${pts>0?'+':pts<0?'':' '}${pts||'—'}</td>
+      <td class="${streak>0?'td-up':'td-neutral'}">${streak!==null&&streak!==0?streak+'d':'—'}</td>
+      <td style="color:var(--accent2);font-weight:500;">${cum.toLocaleString()}</td>
+    </tr>`;
+  });
+  tbody.innerHTML=rows.join('');
+}
+
+// ── RANKING (BGMI STYLE) ──────────────────────────────
+function renderRanking(){
+  const totalPts=habits.reduce((a,h)=>a+h.totalPoints,0);
+  const maxStreak=habits.length?Math.max(...habits.map(h=>h.streak)):0;
+  const completed=habits.filter(h=>h.completedAt).length;
+  const myTier=getTier(totalPts);
+  document.getElementById('rank-stats-grid').innerHTML=`
+    <div class="stat-card purple"><div class="stat-label">Total Points</div><div class="stat-value">${totalPts.toLocaleString()}</div></div>
+    <div class="stat-card gold"><div class="stat-label">Tier</div><div class="stat-value" style="font-size:1rem;">${myTier.emoji} ${myTier.label}</div></div>
+    <div class="stat-card green"><div class="stat-label">Best Streak</div><div class="stat-value">${maxStreak}d</div></div>
+    <div class="stat-card"><div class="stat-label">Goals Done</div><div class="stat-value">${completed}</div></div>
+  `;
+
+  const el=document.getElementById('rank-list');
+  if(!habits.length){
+    el.innerHTML=`<div class="empty"><div class="empty-icon">🏆</div><div class="empty-text">Nothing ranked yet</div><div class="empty-sub">Add habits and start tracking</div></div>`;
+    return;
+  }
+
+  const sorted=[...habits].sort((a,b)=>b.totalPoints-a.totalPoints);
+  const maxPts=Math.max(sorted[0].totalPoints,1);
+
+  // Group by tier
+  const tierGroups={};
+  TIERS.forEach(t=>tierGroups[t.key]=[]);
+  sorted.forEach((h,rank)=>{
+    const t=getTier(h.totalPoints);
+    tierGroups[t.key].push({h,rank});
+  });
+
+  let html='';
+  TIERS.forEach(tier=>{
+    const members=tierGroups[tier.key];
+    if(!members.length)return;
+    html+=`<div class="tier-section tier-${tier.key}">
+      <div class="tier-header">
+        <span class="tier-badge">${tier.emoji} ${tier.label}</span>
+        <span class="tier-label">${tier.label.toUpperCase()}</span>
+        <span class="tier-pts-label">${tier.min}+ pts</span>
+      </div>`;
+    members.forEach(({h,rank})=>{
+      const pct=Math.round((h.totalPoints/maxPts)*100);
+      const lastChange=(pointsHistory[h.id]||[]).slice(-1)[0];
+      const deltaHtml=lastChange?`<span class="pts-delta ${lastChange.pts>0?'up':'down'}">${lastChange.pts>0?'+':''}${lastChange.pts}</span>`:'';
+      const nextTier=getNextTier(h.totalPoints);
+      const nextNote=nextTier&&!h.completedAt?`${nextTier.min-h.totalPoints} pts to ${nextTier.emoji}${nextTier.label}`:'';
+      const positions=['','🥇','🥈','🥉'];
+      const posLabel=rank<3?positions[rank+1]:'#'+(rank+1);
+      html+=`
+      <div class="rank-player${h.completedAt?' completed':''}">
+        <div class="rank-pos">${posLabel}</div>
+        <div class="rank-avatar" style="background:rgba(124,109,255,0.12);">${h.icon}</div>
+        <div class="rank-info">
+          <div class="rank-name">${h.name} ${deltaHtml}</div>
+          <div class="rank-sub">Streak: ${h.streak}d · Goal: ${h.goal}d${nextNote?' · '+nextNote:''}${h.completedAt?' · ✅ Completed':''}</div>
+          <div class="rank-bar-wrap"><div class="rank-bar-fill" style="width:${pct}%;background:${tier.bar};"></div></div>
+        </div>
+        <div class="rank-right">
+          <div class="rank-pts">${h.totalPoints.toLocaleString()}</div>
+          <div class="rank-pts-lbl">points</div>
+        </div>
+        ${h.completedAt?`<div class="completed-stamp">GOAL MET</div>`:''}
+      </div>`;
+    });
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+
+// ── INIT ──────────────────────────────────────────────
+showQuote();
+renderDashboard();
+
+if(!habits.length){
+  habits=[
+    {id:'s1',name:'Smoking',icon:'🚬',goal:30,ptsPerDay:15,penalty:50,streak:7,totalPoints:105,startDate:today(),lastCheckin:null,broken:false,completedAt:null},
+    {id:'s2',name:'Social media scrolling',icon:'📱',goal:21,ptsPerDay:10,penalty:30,streak:3,totalPoints:30,startDate:today(),lastCheckin:null,broken:false,completedAt:null},
+    {id:'s3',name:'Junk food',icon:'🍔',goal:14,ptsPerDay:8,penalty:20,streak:0,totalPoints:8,startDate:today(),lastCheckin:null,broken:true,completedAt:null},
+  ];
+  // Add some fake history for demo charts
+  const days=last30Days();
+  pointsHistory['s1']=[];
+  for(let i=0;i<7;i++) pointsHistory['s1'].push({date:days[29-i],pts:15,type:'checkin'});
+  pointsHistory['s2']=[];
+  for(let i=0;i<3;i++) pointsHistory['s2'].push({date:days[29-i],pts:10,type:'checkin'});
+  pointsHistory['s2'].push({date:days[25],pts:-30,type:'broke'});
+  pointsHistory['s3']=[{date:days[28],pts:8,type:'checkin'},{date:days[29],pts:-20,type:'broke'}];
+  save();
+  renderDashboard();
+}
+</script>
+</body>
+</html>
